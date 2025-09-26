@@ -45,29 +45,28 @@
     <!-- Встроенный YAML -->
     <script type="text/yaml" id="graph-yaml">
         nodes:
-            -   data: { id: "A", label: "Старт", long_label: "Стартовый узел процесса" }
-                style: { background-color: "green", radius: 80 }
-            -   data: { id: "B1", label: "Путь 1.1", long_label: "Первый шаг, вариант 1" }
-                style: { background-color: "orange", radius: 50 }
-            -   data: { id: "B2", label: "Путь 1.2", long_label: "Первый шаг, вариант 2" }
-                style: { background-color: "orange", radius: 70 }
-            -   data: { id: "C1", label: "Развилка 1", long_label: "Узел принятия решения 1" }
-                style: { background-color: "blue", radius: 60 }
-            -   data: { id: "C2", label: "Развилка 2", long_label: "Узел принятия решения 2" }
-                style: { background-color: "blue", radius: 50 }
-            -   data: { id: "D1", label: "Финал A", long_label: "Финальный результат A" }
-                style: { background-color: "red", radius: 20 }  
-            -   data: { id: "D2", label: "Финал B", long_label: "Финальный результат B" }
-                style: { background-color: "purple", radius: 35 }
-            -   data: { id: "D3", label: "Финал C", long_label: "Финальный результат C" }
-                style: { background-color: "brown", radius: 45 }
+            -   data: { id: "A", label: "Старт", long_label: "Стартовый узел процесса", backgroundColor: "green", radius: 80, shape: "ellipse" }
+            -   data: { id: "B1", label: "WBS 1", long_label: "Первая задача", backgroundColor: "orange", radius: 50, shape: "diamond" }
+            -   data: { id: "B11", label: "WBS 1.1", long_label: "Первая задача, подзадача 1", backgroundColor: "orange", radius: 50, shape: "diamond" }
+            -   data: { id: "B12", label: "WBS 1.2", long_label: "Первая задача, подзадача 2", backgroundColor: "orange", radius: 50, shape: "diamond" }
+            -   data: { id: "B2", label: "WBS 2", long_label: "Вторая задача", backgroundColor: "orange", radius: 70, shape: "diamond" }
+            -   data: { id: "B21", label: "WBS 2.1", long_label: "Вторая задача, подзадача 1", backgroundColor: "orange", radius: 50, shape: "diamond" }
+            -   data: { id: "B22", label: "WBS 2.2", long_label: "Вторая задача, подзадача 2", backgroundColor: "orange", radius: 50, shape: "diamond" }
+            -   data: { id: "C1", label: "Развилка 1", long_label: "Узел принятия решения 1", backgroundColor: "blue", radius: 60, shape: "pentagon" }
+            -   data: { id: "C2", label: "Развилка 2", long_label: "Узел принятия решения 2", backgroundColor: "blue", radius: 50, shape: "pentagon" }
+            -   data: { id: "D1", label: "Финал A", long_label: "Финальный результат A", backgroundColor: "red", radius: 20, shape: "star" }
+            -   data: { id: "D2", label: "Финал B", long_label: "Финальный результат B", backgroundColor: "purple", radius: 35, shape: "hexagon" }
+            -   data: { id: "D3", label: "Финал C", long_label: "Финальный результат C", backgroundColor: "brown", radius: 45, shape: "round-rectangle" }
 
         edges:
             - data: { source: "A", target: "B1"}
             - data: { source: "A", target: "B2"}
-            - data: { source: "B1", target: "C1"}
+            - data: { source: "B1", target: "B11"}
+            - data: { source: "B1", target: "B12"}
             - data: { source: "B1", target: "C2"}
-            - data: { source: "B2", target: "C2"}  
+            - data: { source: "B2", target: "B21"}
+            - data: { source: "B2", target: "B22"}
+            - data: { source: "B2", target: "C1"}
             - data: { source: "C1", target: "D1"}
             - data: { source: "C1", target: "D2"}
             - data: { source: "C2", target: "D2"}
@@ -89,21 +88,33 @@
       style: [
         {
           selector: 'node',
-          style: { 'background-color': '#61bffc', 'label': 'data(label)', 'text-valign': 'center', 'color': '#000' }
+          style: { 
+            'background-color': 'data(backgroundColor)',
+            'width': 'data(radius)',
+            'height': 'data(radius)',
+            'shape': 'data(shape)',
+            'label': 'data(label)', 
+            'text-valign': 'center', 
+            'color': '#000',
+            'font-size': 12,
+            'text-outline-width': 1,
+            'text-outline-color': '#fff',
+            'border-width': 2,
+            'border-color': '#000'
+          }
         },
         {
           selector: 'edge',
           style: { 'width': 3, 'line-color': '#ccc', 'target-arrow-color': '#ccc', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier' }
         }
       ],
-      layout: { name: 'breadthfirst', directed: true, padding: 20 }
     });
 
     // Функция переключения layout
     function setLayout(name) {
       const layoutOptions = { name: name, directed: true, padding: 20 };
       cy.layout(layoutOptions).run();
-    }
+          }
 
     // Функция для создания подсказки
     function makeTippy(node, text) {
@@ -121,6 +132,11 @@
     }
 
     cy.ready(() => {
+      // Применяем начальный layout
+      var layout = cy.layout({ name: 'breadthfirst', directed: true, padding: 20 })
+      layout.run();
+
+      // Создаем подсказки
       cy.nodes().forEach(node => {
         const tippyInstance = makeTippy(node, node.data('long_label'));
 
