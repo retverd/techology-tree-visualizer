@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Сложный граф из YAML (Cytoscape.js)</title>
+  <!-- Cytoscape.js -->
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+  <script src="https://unpkg.com/@popperjs/core@2"></script>
+  <script src="https://unpkg.com/tippy.js@6"></script>
+  <script src="https://unpkg.com/cytoscape-popper@2.0.0/cytoscape-popper.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/tippy.js@6/dist/tippy.css" />  <style>
+    body {
+      margin: 20px;
+    }
+    #cy {
+      width: 100%;
+      height: 600px;
+      border: 1px solid #aaa;
+      margin-top: 10px;
+    }
+    .tippy-box { 
+        font-size: 14px; 
+        pointer-events: none;
+    }
+    .controls {
+      margin-bottom: 10px;
+    }
+    button {
+      margin-right: 10px;
+      padding: 5px 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Пример: сложный YAML → Cytoscape.js с переключаемыми layout’ами</h2>
+
+  <div class="controls">
+    <span>Выбери раскладку: </span>
+    <button onclick="setLayout('breadthfirst')">Breadthfirst</button>
+    <button onclick="setLayout('circle')">Circle</button>
+    <button onclick="setLayout('cose')">Force (CoSE)</button>
+  </div>
+
+    <!-- Встроенный YAML -->
+    <script type="text/yaml" id="graph-yaml">
+        nodes:
+            -   data: { id: "A", label: "Старт", long_label: "Стартовый узел процесса" }
+                style: { background-color: "green", radius: 80 }
+            -   data: { id: "B1", label: "Путь 1.1", long_label: "Первый шаг, вариант 1" }
+                style: { background-color: "orange", radius: 50 }
+            -   data: { id: "B2", label: "Путь 1.2", long_label: "Первый шаг, вариант 2" }
+                style: { background-color: "orange", radius: 70 }
+            -   data: { id: "C1", label: "Развилка 1", long_label: "Узел принятия решения 1" }
+                style: { background-color: "blue", radius: 60 }
+            -   data: { id: "C2", label: "Развилка 2", long_label: "Узел принятия решения 2" }
+                style: { background-color: "blue", radius: 50 }
+            -   data: { id: "D1", label: "Финал A", long_label: "Финальный результат A" }
+                style: { background-color: "red", radius: 20 }  
+            -   data: { id: "D2", label: "Финал B", long_label: "Финальный результат B" }
+                style: { background-color: "purple", radius: 35 }
+            -   data: { id: "D3", label: "Финал C", long_label: "Финальный результат C" }
+                style: { background-color: "brown", radius: 45 }
+
+        edges:
+            - data: { source: "A", target: "B1"}
+            - data: { source: "A", target: "B2"}
+            - data: { source: "B1", target: "C1"}
+            - data: { source: "B1", target: "C2"}
+            - data: { source: "B2", target: "C2"}  
+            - data: { source: "C1", target: "D1"}
+            - data: { source: "C1", target: "D2"}
+            - data: { source: "C2", target: "D2"}
+            - data: { source: "C2", target: "D3"}
+    </script>
+
+  <!-- Контейнер для графа -->
+  <div id="cy"></div>
+
+  <script>
+    // Читаем YAML
+    const yamlText = document.getElementById('graph-yaml').textContent;
+    const graphData = jsyaml.load(yamlText);
+
+    // Создаем граф
+    const cy = cytoscape({
+      container: document.getElementById('cy'),
+      elements: graphData,
+      style: [
+        {
+          selector: 'node',
+          style: { 'background-color': '#61bffc', 'label': 'data(label)', 'text-valign': 'center', 'color': '#000' }
+        },
+        {
+          selector: 'edge',
+          style: { 'width': 3, 'line-color': '#ccc', 'target-arrow-color': '#ccc', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier' }
+        }
+      ],
+      layout: { name: 'breadthfirst', directed: true, padding: 20 }
+    });
+
+    // Функция переключения layout
+    function setLayout(name) {
+      const layoutOptions = { name: name, directed: true, padding: 20 };
+      cy.layout(layoutOptions).run();
+    }
+
+    // Функция для создания подсказки
+    function makeTippy(node, text) {
+      return tippy(document.createElement('div'), {
+        getReferenceClientRect: node.popperRef().getBoundingClientRect,
+        content: text,
+        arrow: true,
+        placement: 'top',
+        hideOnClick: false,
+        trigger: 'manual', // Ручное управление
+        interactive: false,
+        appendTo: document.body,
+        theme: 'light'
+      });
+    }
+
+    cy.ready(() => {
+      cy.nodes().forEach(node => {
+        const tippyInstance = makeTippy(node, node.data('long_label'));
+
+        // Показывать при наведении, скрывать при уходе
+        node.on('mouseover', () => {
+          tippyInstance.show();
+        });
+
+        node.on('mouseout', () => {
+          tippyInstance.hide();
+        });
+
+        // Обновление позиции при изменении графа
+        node.on('position', () => {
+          if (tippyInstance.state.isVisible) {
+            tippyInstance.popperInstance.update();
+          }
+        });
+
+        cy.on('pan zoom resize', () => {
+          if (tippyInstance.state.isVisible) {
+            tippyInstance.popperInstance.update();
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
